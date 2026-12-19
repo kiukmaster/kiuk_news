@@ -153,7 +153,7 @@ env:
 | HOT 선정 | `gpt-6.1-sol` |
 | 뉴스, 최신, CVE 선별 | `gpt-6.1-sol` |
 
-모든 신규 요청은 `config/settings.json`의 `reasoning_effort: high`를 사용합니다. `high`는 응답 시간과 사용 토큰을 늘릴 수 있으며 실제 지연과 비용은 실행 결과에서 확인해야 합니다.
+`config/settings.json`의 `reasoning_effort` 기본값은 `medium`입니다. 뉴스 후보 선별은 `medium`으로 고정하고 나머지 요청은 설정값을 따릅니다.
 
 기존 저장소 Variables에 모델이 지정되어 있으면 아래 값으로 맞추거나 해당 변수를 제거해 프로젝트 기본값을 사용합니다. 설정 위치는 **Settings → Secrets and variables → Actions → Variables**입니다.
 
@@ -162,7 +162,7 @@ env:
 | `OPENAI_MODEL` | `gpt-6.1-sol` |
 | `OPENAI_HOT_MODEL` | `gpt-6.1-sol` |
 
-모델 이름은 API에서 사용하는 정확한 ID여야 합니다. 웹 서비스 화면의 표시 이름을 임의로 넣으면 안 됩니다. 이 구현은 **Responses API와 엄격한 구조화 JSON 출력**을 지원하는 `gpt-6.1-sol`를 사용합니다. 선별 모델도 `config/settings.json`의 `curation_model`을 `gpt-6.1-sol`로 유지합니다. 요약, 선별, HOT의 추론 강도는 같은 `reasoning_effort` 설정을 따릅니다.
+모델 이름은 API에서 사용하는 정확한 ID여야 합니다. 웹 서비스 화면의 표시 이름을 임의로 넣으면 안 됩니다. 이 구현은 **Responses API와 엄격한 구조화 JSON 출력**을 지원하는 `gpt-6.1-sol`를 사용합니다. 선별 모델도 `config/settings.json`의 `curation_model`을 `gpt-6.1-sol`로 유지합니다.
 
 참고: [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol), [구조화된 출력](https://developers.openai.com/api/docs/guides/structured-outputs), [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses).
 
@@ -323,7 +323,7 @@ RSS·본문 요청은 robots.txt와 사이트 제한을 따릅니다. 로그인,
 
 `category_daily_limit`과 `latest_daily_limit`은 기본 40입니다. 일반 각 분야, 최신과 CVE는 하루 최대 40건이며 HOT은 최대 10건입니다. 적격 후보가 부족하면 상한까지 억지로 채우지 않습니다. 뉴스와 CVE 선별 후보는 최대 400건씩 나눠 심사하며 모든 중간 라운드에서 후보 수가 줄어야 합니다. 이 묶음 크기는 게시 상한이나 기사 요약의 `batch_size`와 다릅니다.
 
-예를 들어 **새로 요약할 기사 60개**가 모두 한 번에 성공하면 기사 요약만 약 10회가 필요합니다. 뉴스, 최신과 CVE 선별, HOT 선정과 CVE 요약은 별도 요청입니다. 실제 횟수는 캐시, 관련성 판정, 재시도와 수집원 상황에 따라 달라집니다. 입력 길이와 `high` 추론량이 다르므로 요청 수만으로 청구액을 계산할 수 없습니다.
+예를 들어 **새로 요약할 기사 60개**가 모두 한 번에 성공하면 기사 요약만 약 10회가 필요합니다. 뉴스, 최신과 CVE 선별, HOT 선정과 CVE 요약은 별도 요청입니다. 실제 횟수는 캐시, 관련성 판정, 재시도와 수집원 상황에 따라 달라집니다. 입력 길이와 추론에 사용한 토큰 수가 다르므로 요청 수만으로 청구액을 계산할 수 없습니다.
 
 429가 자주 나면 프로젝트 할당량을 먼저 확인하고 호출 간격을 늘리거나 불필요한 수집원을 줄이세요. 오류가 난다고 곧바로 재실행을 반복하지 마세요. 보류 항목은 다시 시도되지만 시간 범위를 넘기면 제외됩니다.
 

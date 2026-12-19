@@ -200,7 +200,7 @@ def test_duplicate_members_are_preserved_when_representative_changes_between_rou
     final_data = payload_candidates(client.session.post.call_args_list[-1].kwargs)
     assert all('already_grouped_ids' not in row for row in final_data)
     assert client.calls == 3
-    assert all(call.kwargs['json']['reasoning']['effort'] == 'high'
+    assert all(call.kwargs['json']['reasoning']['effort'] == client.cfg['reasoning_effort']
                and call.kwargs['timeout'] == (10, 300)
                for call in client.session.post.call_args_list)
 

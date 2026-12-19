@@ -46,7 +46,7 @@ def test_responses_contract(monkeypatch):
         'type': 'json_schema', 'name': 'news_result', 'strict': True,
         'schema': {**schema, 'additionalProperties': False}}
     assert 'additionalProperties' not in schema
-    assert kwargs['json']['reasoning'] == {'effort': 'high'}
+    assert kwargs['json']['reasoning'] == {'effort': client.cfg['reasoning_effort']}
     assert kwargs['json']['instructions']
     assert kwargs['headers']['Authorization'] == 'Bearer ' + client.key
     assert ENDPOINT == 'https://api.openai.com/v1/responses'
@@ -55,16 +55,31 @@ def test_responses_contract(monkeypatch):
 
 
 @pytest.mark.parametrize('model_role', ['summary_model', 'hot_model'])
-def test_responses_all_roles_use_high_reasoning_with_explicit_output_bound(monkeypatch, model_role):
+def test_summary_and_hot_use_medium_reasoning_with_explicit_output_bound(monkeypatch, model_role):
     client = make_client(monkeypatch)
     client.session.post = Mock(return_value=api_response({'ok': True}))
     client.request('test', {}, {'type': 'object'}, getattr(client, model_role),
                    max_output_tokens=32768)
     payload = client.session.post.call_args.kwargs['json']
     assert payload['max_output_tokens'] == 32768
-    assert payload['reasoning'] == {'effort': 'high'}
+    assert client.cfg['reasoning_effort'] == 'medium'
+    assert payload['reasoning'] == {'effort': 'medium'}
     assert payload['model'] == {'summary_model': 'gpt-6.1-sol', 'hot_model': 'gpt-6.1-sol'}[model_role]
     assert 'generation_config' not in payload and 'temperature' not in payload
+
+
+@pytest.mark.parametrize('configured,override,expected', [
+    (None, None, 'medium'), ('low', None, 'low'), ('low', 'medium', 'medium'),
+])
+def test_reasoning_effort_precedence(monkeypatch, configured, override, expected):
+    client = make_client(monkeypatch)
+    if configured is None:
+        del client.cfg['reasoning_effort']
+    else:
+        client.cfg['reasoning_effort'] = configured
+    client.session.post = Mock(return_value=api_response({'ok': True}))
+    client.request('test', {}, {'type': 'object'}, client.summary_model, reasoning_effort=override)
+    assert client.session.post.call_args.kwargs['json']['reasoning'] == {'effort': expected}
 
 
 def test_api_wait_logging_separates_timeout_backoff_and_success(monkeypatch, capsys):
@@ -91,9 +106,10 @@ def test_api_wait_logging_separates_timeout_backoff_and_success(monkeypatch, cap
     assert client.request('private-instruction', {'body': 'private-article-body'},
                           {'type': 'object'}, client.summary_model, attempts=2) == {'ok': True}
     output = capsys.readouterr().out
-    assert '[OpenAI API 대기 실패] call=1 model=gpt-6.1-sol reasoning.effort=high attempt=1/2 api_seconds=300.0 error=ReadTimeout' in output
-    assert '[OpenAI 응답/연결 재시도 대기] call=1 model=gpt-6.1-sol reasoning.effort=high attempt=1/2 error=ReadTimeout wait_seconds=5.0' in output
-    assert '[OpenAI API 응답] call=2 model=gpt-6.1-sol reasoning.effort=high attempt=2/2 api_seconds=2.0 status=200' in output
+    model_info = f"model=gpt-6.1-sol reasoning.effort={client.cfg['reasoning_effort']}"
+    assert f'[OpenAI API 대기 실패] call=1 {model_info} attempt=1/2 api_seconds=300.0 error=ReadTimeout' in output
+    assert f'[OpenAI 응답/연결 재시도 대기] call=1 {model_info} attempt=1/2 error=ReadTimeout wait_seconds=5.0' in output
+    assert f'[OpenAI API 응답] call=2 {model_info} attempt=2/2 api_seconds=2.0 status=200' in output
     assert sleeps == [5] and client.calls == 2
     assert client.key not in output and 'private-' not in output
     assert '"ok"' not in output

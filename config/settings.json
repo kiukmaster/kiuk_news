@@ -9,7 +9,7 @@
   "summary_model": "gpt-6.1-sol",
   "hot_model": "gpt-6.1-sol",
   "curation_model": "gpt-6.1-sol",
-  "reasoning_effort": "high",
+  "reasoning_effort": "medium",
   "category_daily_limit": 40,
   "batch_size": 6,
   "max_new_articles_per_run": 0,

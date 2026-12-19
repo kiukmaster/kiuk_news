@@ -364,7 +364,7 @@ class OpenAIClient:
                 attempts: int = 3, validator: Callable[[dict], None] | None = None,
                 max_output_tokens: int = 8192, reasoning_effort: str | None = None,
                 read_timeout_seconds: int = 300) -> dict:
-        effort = reasoning_effort or self.cfg.get('reasoning_effort', 'high')
+        effort = reasoning_effort or self.cfg.get('reasoning_effort', 'medium')
         if effort not in ('none', 'low', 'medium', 'high', 'xhigh', 'max'):
             raise ValueError('지원하지 않는 OpenAI reasoning_effort')
         untrusted_data = json.dumps(data, ensure_ascii=False)
